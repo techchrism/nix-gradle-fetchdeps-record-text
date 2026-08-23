@@ -19,6 +19,7 @@ in
   bwrapFlags ? "--ro-bind \"$PWD\" \"$PWD\"",
   # deps path (relative to the package directory, or absolute)
   data,
+  extraRecordTextRegexes ? [],
   # redirect stdout to stderr to allow the update script to be used with update script combinators
   silent ? true,
   useBwrap ? stdenv.hostPlatform.isLinux,
@@ -139,7 +140,7 @@ let
   visit =
     parent2: parent1: prefix: k: v:
     # groupId being present means this is a metadata xml "leaf" and we shouldn't descend further
-    if builtins.isAttrs v && !v ? groupId then
+    if builtins.isAttrs v && !v ? groupId && !(v ? text) then
       visitAttrs parent1 (prefix ++ [ k ]) v
     else
       let
@@ -149,6 +150,8 @@ let
         ${url} =
           if builtins.isString v then
             { hash = v; }
+          else if v ? text then
+            { text = v.text; }
           else
             {
               text =
@@ -269,6 +272,7 @@ mitm-cache.fetch {
         attrPath
         bwrapFlags
         data
+        extraRecordTextRegexes
         silent
         useBwrap
         ;

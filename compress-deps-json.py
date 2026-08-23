@@ -85,6 +85,9 @@ for url, info in data.items():
             new_data[scheme][rest][ext]["lastUpdated"] = xml.split("<lastUpdated>")[
                 1
             ].split("</lastUpdated>")[0]
+    elif "text" in info.keys():
+        # plain text body
+        new_data[scheme][rest][ext] = {"text": info["text"]}
     else:
         raise Exception("Unsupported key: " + repr(info))
 

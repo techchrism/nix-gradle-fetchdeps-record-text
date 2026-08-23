@@ -24,6 +24,7 @@ lib.makeOverridable (
     attrPath,
     bwrapFlags,
     data,
+    extraRecordTextRegexes,
     silent,
     useBwrap,
   }:
@@ -55,13 +56,14 @@ lib.makeOverridable (
     source = srcOnly (
       pkg.overrideAttrs (old: {
         mitmCache = "";
-        gradleInitScript = ./init-deps.gradle;
+        gradleInitScript = "${path}/pkgs/development/tools/build-managers/gradle/init-deps.gradle";
 
         stdenv = old.stdenv or stdenvNoCC;
       })
     );
     sourceDrvPath = builtins.unsafeDiscardOutputDependency source.drvPath;
     nixShellKeep = lib.concatMapStringsSep " " (x: "--keep ${x}") keep;
+    recordTextRegex = lib.concatStringsSep "|" (["/maven-metadata\\.xml$"] ++ extraRecordTextRegexes);
   in
   writeTextFile {
     name = "fetch-deps.sh";
@@ -124,7 +126,7 @@ lib.makeOverridable (
         record \
         --reject '\.(md5|sha(1|256|512:?):?)$' \
         --forget-redirects-from '.*' \
-        --record-text '/maven-metadata\.xml$' >/dev/null 2>/dev/null &
+        --record-text ${lib.escapeShellArg recordTextRegex} >/dev/null 2>/dev/null &
       MITM_CACHE_PID="$!"
       # wait for mitm-cache to fully start
       for i in {0..20}; do
